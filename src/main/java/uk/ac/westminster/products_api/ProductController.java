@@ -1,15 +1,17 @@
 package uk.ac.westminster.products_api;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 public class ProductController {
-    // Spring creates the ProductService and hands it over.
-    @Autowired
-    private ProductService productService;
+    private final ProductService productService;
+
+    // One constructor, so Spring uses it without @Autowired.
+    public ProductController(ProductService productService) {
+        this.productService = productService;
+    }
 
     @GetMapping("/products")
     public List<Product> getAllProducts() {
@@ -18,8 +20,9 @@ public class ProductController {
 
     @GetMapping("/products/{id}")
     public Product getProductById(@PathVariable Long id) {
-        return productService.getProductById(id).orElse(null);
+        return productService.getProductById(id);
     }
+
     // Temporary: Product is abstract, so Jackson needs a concrete class to build.
     @PostMapping("/products")
     public Product addProduct(@RequestBody DigitalProduct product) {
