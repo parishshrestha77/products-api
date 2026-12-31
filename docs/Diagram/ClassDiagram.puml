@@ -1,0 +1,111 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+
+abstract class Product {
+  - id : Long
+  - name : String
+  - price : double
+  + {abstract} getSummary() : String
+  + setPrice(price : double) : void
+}
+class DigitalProduct {
+  - downloadUrl : String
+  - fileSizeMB : double
+  - discountedPrice : double
+  + getSummary() : String
+  + applyDiscount(rate : double) : void
+  + getDiscountedPrice() : double
+}
+class PhysicalProduct {
+  - weightKg : double
+  - dimensions : String
+  - discountedPrice : double
+  + getSummary() : String
+  + applyDiscount(rate : double) : void
+  + getDiscountedPrice() : double
+}
+interface Discountable <<interface>> {
+  + applyDiscount(rate : double) : void
+  + getDiscountedPrice() : double
+}
+
+class ProductController <<RestController>> {
+  - productService : ProductService
+  + getAllProducts() : List<Product>
+  + getProductById(id : Long) : Product
+  + addProduct(product : DigitalProduct) : Product
+  + deleteProduct(id : Long) : void
+  + search(name : String) : List<Product>
+  + getSummaries() : List<String>
+}
+class ProductService <<Service>> {
+  - repository : ProductRepository
+  + getAllProducts() : List<Product>
+  + getProductById(id : Long) : Product
+  + addProduct(product : Product) : Product
+  + deleteProduct(id : Long) : void
+  + findByName(name : String) : List<Product>
+  + getAllSummaries() : List<String>
+}
+interface ProductRepository <<interface>> {
+  + findAll() : List<Product>
+  + findById(id : Long) : Optional<Product>
+  + save(product : Product) : Product
+  + delete(id : Long) : void
+}
+class InMemoryProductRepository <<Repository>> {
+  - store : Map<Long, Product>
+  - nextId : Long
+}
+
+class CustomerController <<RestController>> {
+  - customerService : CustomerService
+  + getById(id : Long) : Customer
+}
+class CustomerService <<Service>> {
+  + getCustomerById(id : Long) : Customer
+}
+class Customer {
+  - id : Long
+  - name : String
+  - email : String
+  - address : Address
+}
+class Address {
+  - street : String
+  - city : String
+  - postcode : String
+}
+
+class GlobalExceptionHandler <<RestControllerAdvice>> {
+  + handleNotFound(ex : ProductNotFoundException) : ResponseEntity<ErrorResponse>
+}
+class ProductNotFoundException
+class RuntimeException
+class ErrorResponse {
+  - message : String
+  - status : int
+  - timestamp : LocalDateTime
+}
+
+note "Getters, setters and constructors omitted" as N
+
+Product <|-- DigitalProduct
+Product <|-- PhysicalProduct
+Discountable <|.. DigitalProduct
+Discountable <|.. PhysicalProduct
+ProductRepository <|.. InMemoryProductRepository
+RuntimeException <|-- ProductNotFoundException
+
+ProductController --> ProductService
+ProductService --> ProductRepository
+InMemoryProductRepository --> "*" Product : store
+CustomerController --> CustomerService
+Customer --> Address
+CustomerService ..> Customer : creates
+
+ProductService ..> ProductNotFoundException : throws
+GlobalExceptionHandler ..> ProductNotFoundException : handles
+GlobalExceptionHandler ..> ErrorResponse : creates
+@enduml
